@@ -95,17 +95,13 @@ $content = ob_start();
                             <span class="email-info-label">Fecha:</span>
                             <span class="email-info-value" id="emailModalDate">-</span>
                         </div>
+                        <div class="email-info-row email-info-netflix hidden" id="emailModalIpLocationRow">
+                            <span class="email-info-label">IP Location:</span>
+                            <span class="email-info-value email-info-ip-location" id="emailModalIpLocation">-</span>
+                        </div>
                         <div class="email-info-row email-info-netflix hidden" id="emailModalIpRow">
                             <span class="email-info-label">IP:</span>
                             <span class="email-info-value" id="emailModalIp">-</span>
-                        </div>
-                        <div class="email-info-row email-info-netflix hidden" id="emailModalDeviceRow">
-                            <span class="email-info-label">Dispositivo:</span>
-                            <span class="email-info-value" id="emailModalDevice">-</span>
-                        </div>
-                        <div class="email-info-row email-info-netflix hidden" id="emailModalLocationRow">
-                            <span class="email-info-label">Ubicación:</span>
-                            <span class="email-info-value" id="emailModalLocation">-</span>
                         </div>
                     </div>
                     <div class="email-body-container">

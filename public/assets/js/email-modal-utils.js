@@ -21,14 +21,24 @@
         var slug = String(data.platform_slug || data.platform || '').toLowerCase();
         var isNetflix = slug === 'netflix' || slug.indexOf('netflix') !== -1 || slug === 'hogar' || slug === 'modo viaje';
         if (!isNetflix) {
+            setNetflixMetaRow('emailModalIpLocationRow', 'emailModalIpLocation', null);
             setNetflixMetaRow('emailModalIpRow', 'emailModalIp', null);
-            setNetflixMetaRow('emailModalDeviceRow', 'emailModalDevice', null);
-            setNetflixMetaRow('emailModalLocationRow', 'emailModalLocation', null);
             return;
         }
+
+        var ipLocation = data.netflix_ip_location || null;
+        if (!ipLocation && (data.netflix_country_flag || data.netflix_country_code || data.netflix_country_name)) {
+            ipLocation = [data.netflix_country_flag, data.netflix_country_code, data.netflix_country_name]
+                .filter(Boolean)
+                .join(' · ')
+                .replace(' · · ', ' · ');
+            if (data.netflix_country_flag && data.netflix_country_code && data.netflix_country_name) {
+                ipLocation = data.netflix_country_flag + ' ' + data.netflix_country_code + ' · ' + data.netflix_country_name;
+            }
+        }
+
+        setNetflixMetaRow('emailModalIpLocationRow', 'emailModalIpLocation', ipLocation);
         setNetflixMetaRow('emailModalIpRow', 'emailModalIp', data.netflix_ip || null);
-        setNetflixMetaRow('emailModalDeviceRow', 'emailModalDevice', data.netflix_device || null);
-        setNetflixMetaRow('emailModalLocationRow', 'emailModalLocation', data.netflix_location || null);
     }
 
     /**

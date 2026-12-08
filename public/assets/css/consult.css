@@ -839,6 +839,15 @@
     color: #93c5fd;
 }
 
+.email-info-ip-location {
+    font-family: inherit !important;
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
 .email-body img[data-frozen-gif="1"] {
     image-rendering: auto;
 }

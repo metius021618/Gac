@@ -299,8 +299,12 @@ class CodeService
 
         $meta = NetflixEmailMeta::extract($response['email_body'] ?? '');
         $response['netflix_ip'] = $meta['ip'];
-        $response['netflix_device'] = $meta['device'];
+        $response['netflix_device'] = null;
         $response['netflix_location'] = $meta['location'];
+        $response['netflix_country_code'] = $meta['country_code'];
+        $response['netflix_country_name'] = $meta['country_name'];
+        $response['netflix_country_flag'] = $meta['country_flag'];
+        $response['netflix_ip_location'] = $meta['ip_location'];
         return $response;
     }
 
