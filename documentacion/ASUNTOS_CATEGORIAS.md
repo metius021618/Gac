@@ -27,9 +27,14 @@ Cada regla especial exige **asunto exacto** + **fragmento de cuerpo** (`body_mat
 
 La coincidencia de asunto es **exacta o por prefijo**: el correo puede ser igual al registrado, o **empezar** con ese texto (ej. registrar `Tu enlace para restablecer tu contraseña requerido a las` y matchear `… a las 11:07am EST`). Se ignoran prefijos `Fwd:` / `Re:` / `RV:`.
 
-**Un asunto no puede repetirse entre secciones** (misma plataforma): si está en Generales, no puede estar en Código Temporal, Actualizar Hogar ni Asuntos especiales (y viceversa). Dentro de Asuntos especiales sí puede repetirse el mismo texto de asunto si el **cuerpo** es distinto (leer vs no leer).
+**Un asunto no puede repetirse entre secciones** (misma plataforma), con una excepción: **Generales ↔ Asuntos especiales** si el especial tiene `body_match` (mismo asunto, cuerpo distinto: p. ej. login vs cambio de correo). Código Temporal / Actualizar Hogar siguen sin poder compartir asunto con otras pestañas. Dentro de Asuntos especiales sí puede repetirse el mismo texto de asunto si el **cuerpo** es distinto (leer vs no leer).
 
 **Permisos por asunto (Sí se leen):** cada asunto especial tiene su propia lista de Usuarios autorizados (ícono de usuarios al lado de Editar). La consulta solo muestra ese contenido si el Usuario de la consulta está autorizado para ese asunto concreto.
+
+### Disney+ (OTP MyDisney)
+
+Asunto típico: `Tu código de acceso único para Disney+` / `Your one-time passcode for Disney+`.  
+Disney usa **la misma plantilla** (asunto + cuerpo «verifica el correo MyDisney») para OTP de acceso, cambio de correo y cambio de contraseña. Esas reglas van en `especial_leer` (seed: `scripts/seed_asuntos_especiales_disney.py`); el asunto puede seguir en Generales para correos sin ese cuerpo. Solo viewers / clave maestra ven los especiales.
 
 ## Migración / seed / prueba
 
@@ -37,6 +42,7 @@ La coincidencia de asunto es **exacta o por prefijo**: el correo puede ser igual
 python3 scripts/migrate_asuntos_especiales.py
 python3 scripts/migrate_especiales_por_asunto.py
 python3 scripts/seed_asuntos_especiales_netflix.py
+python3 scripts/seed_asuntos_especiales_disney.py
 python3 scripts/test_asuntos_especiales_cron_sim.py
 python -m unittest cron.tests.test_asuntos_especiales_classify -v
 ```

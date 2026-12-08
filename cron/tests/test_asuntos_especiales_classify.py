@@ -21,6 +21,12 @@ NETFLIX_SUBJECT = "Actualización importante de la cuenta"
 RESET_PREFIX = "Tu enlace para restablecer tu contraseña requerido a las"
 
 
+DISNEY_SUBJECT = "Tu código de acceso único para Disney+"
+DISNEY_BODY_VERIFY = (
+    "verifiques la dirección de correo electrónico asociada a tu cuenta de MyDisney"
+)
+
+
 class FakeRepo:
     @staticmethod
     def get_all_subjects_by_platform():
@@ -29,7 +35,10 @@ class FakeRepo:
                 NETFLIX_SUBJECT,
                 "Tu código de acceso temporal de Netflix",
                 RESET_PREFIX,
-            ]
+            ],
+            "disney": [
+                DISNEY_SUBJECT,
+            ],
         }
 
     @staticmethod
@@ -50,6 +59,14 @@ class FakeRepo:
                 "special_action": "leer",
                 "platform_name": "netflix",
                 "platform_id": 1,
+            },
+            {
+                "id": 3,
+                "subject_line": DISNEY_SUBJECT,
+                "body_match": DISNEY_BODY_VERIFY,
+                "special_action": "leer",
+                "platform_name": "disney",
+                "platform_id": 2,
             },
         ]
 
@@ -137,6 +154,28 @@ class TestAsuntosEspecialesClassify(unittest.TestCase):
         filtered = self.svc.filter_by_subject([email])
         self.assertEqual(len(filtered), 1)
         self.assertEqual(filtered[0]["matched_platform"], "netflix")
+
+    def test_disney_verify_email_is_save_special(self):
+        email = {
+            "subject": DISNEY_SUBJECT,
+            "matched_platform": "disney",
+            "body_html": (
+                "<p>Es necesario que verifiques la dirección de correo electrónico "
+                "asociada a tu cuenta de MyDisney con este código de acceso.</p>"
+                "<p>715858</p>"
+            ),
+        }
+        decision = self.svc.classify_email(email)
+        self.assertEqual(decision["action"], EmailFilterService.ACTION_SAVE_SPECIAL)
+
+    def test_disney_other_body_is_save_normal(self):
+        email = {
+            "subject": DISNEY_SUBJECT,
+            "matched_platform": "disney",
+            "body_html": "<p>Otro aviso de Disney+ sin verificación MyDisney.</p>",
+        }
+        decision = self.svc.classify_email(email)
+        self.assertEqual(decision["action"], EmailFilterService.ACTION_SAVE)
 
 
 if __name__ == "__main__":

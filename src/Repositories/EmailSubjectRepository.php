@@ -182,7 +182,9 @@ class EmailSubjectRepository
 
     /**
      * ¿Hay conflicto al guardar/editar este asunto?
-     * - No se puede repetir el mismo asunto entre secciones distintas (misma plataforma).
+     * - No se puede repetir el mismo asunto entre secciones distintas (misma plataforma),
+     *   salvo Generales ↔ Asuntos especiales cuando el especial tiene body_match
+     *   (mismo asunto, login normal vs cambio de correo / acción sensible).
      * - En la misma sección no especial: no duplicar.
      * - En especiales: mismo asunto OK si el body_match es distinto; mismo body → conflicto.
      *
@@ -228,8 +230,16 @@ class EmailSubjectRepository
             }
             $existingCat = $this->normalizeCategory((string) ($row['category'] ?? 'general'));
             $existingSection = $this->sectionKey($existingCat);
+            $existingBody = $this->normalizeSubjectLine((string) ($row['body_match'] ?? ''));
 
             if ($existingSection !== $targetSection) {
+                // Disney+/Netflix: mismo asunto en Generales (login) y Especiales (cuerpo sensible).
+                $pair = [$existingSection, $targetSection];
+                $generalEspecial = in_array('general', $pair, true) && in_array('especiales', $pair, true);
+                $especialBody = $targetSection === 'especiales' ? $needleBody : $existingBody;
+                if ($generalEspecial && $especialBody !== '') {
+                    continue;
+                }
                 $label = $this->sectionLabel($existingCat);
                 return [
                     'type' => 'cross_section',
@@ -247,7 +257,6 @@ class EmailSubjectRepository
                 ];
             }
 
-            $existingBody = $this->normalizeSubjectLine((string) ($row['body_match'] ?? ''));
             if ($needleBody !== '' && $existingBody !== '' && $needleBody === $existingBody) {
                 return [
                     'type' => 'duplicate',
