@@ -34,7 +34,9 @@ La coincidencia de asunto es **exacta o por prefijo**: el correo puede ser igual
 ### Disney+ (OTP MyDisney)
 
 Asunto típico: `Tu código de acceso único para Disney+` / `Your one-time passcode for Disney+`.  
-Disney usa **la misma plantilla** (asunto + cuerpo «verifica el correo MyDisney») para OTP de acceso, cambio de correo y cambio de contraseña. Esas reglas van en `especial_leer` (seed: `scripts/seed_asuntos_especiales_disney.py`); el asunto puede seguir en Generales para correos sin ese cuerpo. Solo viewers / clave maestra ven los especiales.
+Disney usa **la misma plantilla** (asunto + cuerpo «verifica el correo MyDisney») para OTP de acceso, cambio de correo y cambio de contraseña: **no se pueden separar por cuerpo** como en Netflix.  
+
+Las reglas `especial_leer` están sembradas con `scripts/seed_asuntos_especiales_disney.py` (por defecto `active=0`, para no ocultar el login normal). Activarlas (`--activate`) hace que ese OTP solo lo vean viewers / clave maestra. El asunto puede coexistir en Generales gracias a `body_match`.
 
 ## Migración / seed / prueba
 
