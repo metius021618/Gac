@@ -341,16 +341,13 @@
                 });
             }
         }
-        // Mostrar cuerpo del email (HTML o texto)
-        if (modalBody && data.email_body) {
-            // Detectar si es HTML
+        // Meta Netflix (IP / dispositivo / ubicación) + cuerpo (GIFs estáticos)
+        if (window.GacEmailModal) {
+            window.GacEmailModal.fillNetflixMeta(data || {});
+            window.GacEmailModal.renderEmailBody(modalBody, data.email_body);
+        } else if (modalBody && data.email_body) {
             const isHTML = data.email_body.trim().startsWith('<');
-            if (isHTML) {
-                modalBody.innerHTML = data.email_body;
-            } else {
-                // Convertir saltos de línea a <br>
-                modalBody.innerHTML = data.email_body.replace(/\n/g, '<br>');
-            }
+            modalBody.innerHTML = isHTML ? data.email_body : data.email_body.replace(/\n/g, '<br>');
         }
         
         // Mostrar modal

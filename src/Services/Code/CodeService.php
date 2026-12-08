@@ -15,6 +15,7 @@ use Gac\Repositories\UserAccessRepository;
 use Gac\Repositories\EmailAccountRepository;
 use Gac\Repositories\SettingsRepository;
 use Gac\Repositories\EmailSubjectRepository;
+use Gac\Helpers\NetflixEmailMeta;
 
 class CodeService
 {
@@ -152,6 +153,7 @@ class CodeService
             'success' => true,
             'message' => $isMasterKeyUsed ? 'Correo encontrado (clave maestra)' : 'Correo encontrado',
             'platform' => $platform['display_name'],
+            'platform_slug' => $platform['name'] ?? $platformSlug,
             'received_at' => $lastEmail['received_at'],
             'received_at_display' => $receivedAtDisplay,
             'minutes_ago' => $minutesAgo,
@@ -164,6 +166,7 @@ class CodeService
             $response['is_master_view'] = true;
             $response['recipient_email'] = $lastEmail['recipient_email'] ?? $userEmail;
         }
+        $response = $this->attachNetflixMetaIfNeeded($response, $platformSlug);
         return $response;
     }
 
@@ -211,10 +214,11 @@ class CodeService
 
         $minutesAgo = $lastEmail['minutes_ago'] ?? 0;
         $receivedAtDisplay = $this->formatReceivedAtForPeru($lastEmail['received_at'] ?? '');
-        return [
+        $response = [
             'success' => true,
             'message' => 'Correo encontrado',
             'platform' => 'Hogar',
+            'platform_slug' => 'netflix',
             'received_at' => $lastEmail['received_at'],
             'received_at_display' => $receivedAtDisplay,
             'minutes_ago' => $minutesAgo,
@@ -223,6 +227,7 @@ class CodeService
             'email_subject' => $lastEmail['subject'] ?? '',
             'email_body' => $lastEmail['email_body'] ?? ''
         ];
+        return $this->attachNetflixMetaIfNeeded($response, 'netflix');
     }
 
     /**
@@ -266,10 +271,11 @@ class CodeService
 
         $minutesAgo = $lastEmail['minutes_ago'] ?? 0;
         $receivedAtDisplay = $this->formatReceivedAtForPeru($lastEmail['received_at'] ?? '');
-        return [
+        $response = [
             'success' => true,
             'message' => 'Correo encontrado',
             'platform' => 'Modo Viaje',
+            'platform_slug' => 'netflix',
             'received_at' => $lastEmail['received_at'],
             'received_at_display' => $receivedAtDisplay,
             'minutes_ago' => $minutesAgo,
@@ -278,6 +284,24 @@ class CodeService
             'email_subject' => $lastEmail['subject'] ?? '',
             'email_body' => $lastEmail['email_body'] ?? ''
         ];
+        return $this->attachNetflixMetaIfNeeded($response, 'netflix');
+    }
+
+    /**
+     * Adjuntar IP/dispositivo/ubicación solo para Netflix (si vienen en el HTML).
+     */
+    private function attachNetflixMetaIfNeeded(array $response, string $platformSlug): array
+    {
+        $slug = strtolower(trim($platformSlug));
+        if ($slug !== 'netflix' && stripos((string) ($response['platform'] ?? ''), 'netflix') === false) {
+            return $response;
+        }
+
+        $meta = NetflixEmailMeta::extract($response['email_body'] ?? '');
+        $response['netflix_ip'] = $meta['ip'];
+        $response['netflix_device'] = $meta['device'];
+        $response['netflix_location'] = $meta['location'];
+        return $response;
     }
 
     /**

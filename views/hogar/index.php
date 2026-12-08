@@ -95,6 +95,18 @@ $content = ob_start();
                             <span class="email-info-label">Fecha:</span>
                             <span class="email-info-value" id="emailModalDate">-</span>
                         </div>
+                        <div class="email-info-row email-info-netflix hidden" id="emailModalIpRow">
+                            <span class="email-info-label">IP:</span>
+                            <span class="email-info-value" id="emailModalIp">-</span>
+                        </div>
+                        <div class="email-info-row email-info-netflix hidden" id="emailModalDeviceRow">
+                            <span class="email-info-label">Dispositivo:</span>
+                            <span class="email-info-value" id="emailModalDevice">-</span>
+                        </div>
+                        <div class="email-info-row email-info-netflix hidden" id="emailModalLocationRow">
+                            <span class="email-info-label">Ubicación:</span>
+                            <span class="email-info-value" id="emailModalLocation">-</span>
+                        </div>
                     </div>
                     <div class="email-body-container">
                         <div class="email-body" id="emailModalBody"></div>
@@ -115,7 +127,7 @@ $footer_text = '';
 $footer_contact = false;
 $footer_whatsapp = false;
 $additional_css = ['/assets/css/consult.css'];
-$additional_js = ['/assets/js/hogar-mode-switch.js', '/assets/js/hogar-consult.js'];
+$additional_js = ['/assets/js/email-modal-utils.js', '/assets/js/hogar-mode-switch.js', '/assets/js/hogar-consult.js'];
 
 require base_path('views/layouts/main.php');
 ?>

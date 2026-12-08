@@ -154,7 +154,10 @@
                 });
             }
         }
-        if (modalBody && data.email_body) {
+        if (window.GacEmailModal) {
+            window.GacEmailModal.fillNetflixMeta(data || {});
+            window.GacEmailModal.renderEmailBody(modalBody, data.email_body);
+        } else if (modalBody && data.email_body) {
             var isHTML = data.email_body.trim().charAt(0) === '<';
             modalBody.innerHTML = isHTML ? data.email_body : data.email_body.replace(/\n/g, '<br>');
         }
