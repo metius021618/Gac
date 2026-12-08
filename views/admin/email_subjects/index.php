@@ -215,13 +215,13 @@ $content = ob_start();
                         id="modal_subject_line" 
                         name="subject_line" 
                         class="form-input" 
-                        placeholder="Ej: Tu código de verificación de Netflix"
+                        placeholder="Ej: Tu enlace para restablecer tu contraseña requerido a las"
                         value=""
                         required
                         maxlength="500"
                     >
                     <span class="form-error" id="modalSubjectLineError"></span>
-                    <small class="form-help">Asunto del correo electrónico que se buscará para identificar la plataforma</small>
+                    <small class="form-help">Coincide exacto o si el correo <strong>empieza</strong> con este texto (útil cuando Netflix agrega la hora al final). No hace falta registrar la hora. También reconoce Fwd:/Re:.</small>
                 </div>
 
                 <div class="form-group" id="modalBodyMatchGroup" style="display: none;">

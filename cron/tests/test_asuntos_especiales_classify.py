@@ -18,10 +18,19 @@ sys.modules.setdefault("mysql.connector", MagicMock())
 NETFLIX_SUBJECT = "Actualización importante de la cuenta"
 
 
+RESET_PREFIX = "Tu enlace para restablecer tu contraseña requerido a las"
+
+
 class FakeRepo:
     @staticmethod
     def get_all_subjects_by_platform():
-        return {"netflix": [NETFLIX_SUBJECT, "Tu código de acceso temporal de Netflix"]}
+        return {
+            "netflix": [
+                NETFLIX_SUBJECT,
+                "Tu código de acceso temporal de Netflix",
+                RESET_PREFIX,
+            ]
+        }
 
     @staticmethod
     def get_special_rules():
@@ -106,6 +115,26 @@ class TestAsuntosEspecialesClassify(unittest.TestCase):
     def test_filter_includes_special_subject(self):
         emails = [{"subject": NETFLIX_SUBJECT, "body": "x"}]
         filtered = self.svc.filter_by_subject(emails)
+        self.assertEqual(len(filtered), 1)
+        self.assertEqual(filtered[0]["matched_platform"], "netflix")
+
+    def test_prefix_subject_with_time_matches(self):
+        email = {
+            "subject": RESET_PREFIX + " 11:07am EST",
+            "body_html": "<p>Restablece tu contraseña</p>",
+        }
+        filtered = self.svc.filter_by_subject([email])
+        self.assertEqual(len(filtered), 1)
+        self.assertEqual(filtered[0]["matched_platform"], "netflix")
+        decision = self.svc.classify_email(filtered[0])
+        self.assertEqual(decision["action"], EmailFilterService.ACTION_SAVE)
+
+    def test_fwd_prefix_subject_matches(self):
+        email = {
+            "subject": "Fwd: " + RESET_PREFIX + " 11:07am EST",
+            "body_html": "<p>Restablece tu contraseña</p>",
+        }
+        filtered = self.svc.filter_by_subject([email])
         self.assertEqual(len(filtered), 1)
         self.assertEqual(filtered[0]["matched_platform"], "netflix")
 

@@ -3,8 +3,12 @@ GAC - Filtrado de emails por asunto (email_subjects) + asuntos especiales (asunt
 
 Categorías normales: general | modo_hogar | modo_viaje → match exacto de asunto.
 Asuntos especiales:
-  - especial_leer: asunto exacto + cuerpo (normalizado) coincide → guardar con is_special=1
-  - especial_no_leer: asunto exacto + cuerpo coincide → descartar (no guardar)
+  - especial_leer: asunto (exacto o prefijo) + cuerpo (normalizado) coincide → guardar con is_special=1
+  - especial_no_leer: asunto (exacto o prefijo) + cuerpo coincide → descartar (no guardar)
+
+Match de asunto:
+  - Exacto, o el correo EMPIEZA con el asunto registrado (útil si Netflix agrega hora al final).
+  - Se ignoran prefijos Fwd:/Re:/RV: al comparar.
 """
 
 import re
@@ -76,7 +80,7 @@ class EmailFilterService:
                 continue
             if (rule.get("platform_name") or "").lower() != (platform or "").lower():
                 continue
-            if not self._matches_subject_exact(subject, rule.get("subject_line") or ""):
+            if not self._matches_subject(subject, rule.get("subject_line") or ""):
                 continue
             if self._body_matches(body, rule.get("body_match") or ""):
                 return {
@@ -91,7 +95,7 @@ class EmailFilterService:
                 continue
             if (rule.get("platform_name") or "").lower() != (platform or "").lower():
                 continue
-            if not self._matches_subject_exact(subject, rule.get("subject_line") or ""):
+            if not self._matches_subject(subject, rule.get("subject_line") or ""):
                 continue
             if self._body_matches(body, rule.get("body_match") or ""):
                 return {
@@ -109,28 +113,35 @@ class EmailFilterService:
         }
 
     def match_subject_to_platform(self, subject):
-        subject_lower = (subject or "").lower()
-        # Incluir asuntos especiales en el caché de plataformas
+        # Preferir el patrón más largo que coincida (evita prefijos cortos ambiguos)
+        best_platform = None
+        best_len = -1
         for platform, subjects in self.subject_patterns_cache.items():
             for pattern in subjects:
-                if self._matches_subject(subject_lower, pattern.lower()):
-                    return platform
+                if self._matches_subject(subject, pattern) and len(self._normalize_subject(pattern)) > best_len:
+                    best_platform = platform
+                    best_len = len(self._normalize_subject(pattern))
+        if best_platform:
+            return best_platform
         for rule in self.special_rules:
-            if self._matches_subject_exact(subject, rule.get("subject_line") or ""):
-                return (rule.get("platform_name") or "").lower() or None
-        return None
+            pattern = rule.get("subject_line") or ""
+            if self._matches_subject(subject, pattern) and len(self._normalize_subject(pattern)) > best_len:
+                best_platform = (rule.get("platform_name") or "").lower() or None
+                best_len = len(self._normalize_subject(pattern))
+        return best_platform
 
     def find_matching_subject(self, subject, platform):
         if platform not in self.subject_patterns_cache:
             return None
-        subject_norm = (subject or "").strip()
+        best = None
+        best_len = -1
         for pattern in self.subject_patterns_cache[platform]:
-            if self._matches_subject_exact(subject_norm, (pattern or "").strip()):
-                return pattern
-        return None
-
-    def _matches_subject(self, subject, pattern):
-        return self._matches_subject_exact((subject or "").strip(), (pattern or "").strip())
+            if self._matches_subject(subject, pattern):
+                n = len(self._normalize_subject(pattern))
+                if n > best_len:
+                    best = pattern
+                    best_len = n
+        return best
 
     @staticmethod
     def _normalize_subject(s):
@@ -138,18 +149,31 @@ class EmailFilterService:
             return ""
         s = (s or "").strip()
         s = re.sub(r"\s+", " ", s)
+        # Quitar Fwd:/Re:/RV: repetidos (reenvíos)
+        while True:
+            cleaned = re.sub(r"^(?:(?:fw|fwd|re|rv|enc)\s*:\s*)+", "", s, flags=re.IGNORECASE).strip()
+            if cleaned == s:
+                break
+            s = cleaned
         try:
             s = unicodedata.normalize("NFC", s)
         except Exception:
             pass
         return s
 
-    def _matches_subject_exact(self, subject, pattern):
+    def _matches_subject(self, subject, pattern):
+        """Exacto o el asunto del correo empieza con el patrón registrado."""
         if not subject or not pattern:
             return False
         a = self._normalize_subject(subject).lower()
         b = self._normalize_subject(pattern).lower()
-        return a == b
+        if not a or not b:
+            return False
+        return a == b or a.startswith(b)
+
+    def _matches_subject_exact(self, subject, pattern):
+        """Compat: mismo criterio flexible (exacto o prefijo)."""
+        return self._matches_subject(subject, pattern)
 
     @staticmethod
     def normalize_body_text(raw):

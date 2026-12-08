@@ -25,7 +25,7 @@ Cada regla especial exige **asunto exacto** + **fragmento de cuerpo** (`body_mat
 3. La clave maestra siempre puede ver especiales.
 4. Por defecto nadie tiene el check (panel bajo Asuntos especiales).
 
-La coincidencia es **exacta** (el asunto del correo debe ser igual al registrado).
+La coincidencia de asunto es **exacta o por prefijo**: el correo puede ser igual al registrado, o **empezar** con ese texto (ej. registrar `Tu enlace para restablecer tu contraseña requerido a las` y matchear `… a las 11:07am EST`). Se ignoran prefijos `Fwd:` / `Re:` / `RV:`.
 
 **Un asunto no puede repetirse entre secciones** (misma plataforma): si está en Generales, no puede estar en Código Temporal, Actualizar Hogar ni Asuntos especiales (y viceversa). Dentro de Asuntos especiales sí puede repetirse el mismo texto de asunto si el **cuerpo** es distinto (leer vs no leer).
 
