@@ -67,6 +67,19 @@ def main():
     print("viewers:", viewers)
 
     if deactivate:
+        subjects = tuple(rule[0] for rule in RULES)
+        cur.execute(
+            """
+            SELECT id FROM email_subjects
+            WHERE platform_id = %s AND category = 'especial_leer'
+              AND subject_line IN (%s, %s, %s, %s, %s)
+            """,
+            (platform_id, *subjects),
+        )
+        ids = [
+            (r[0] if not isinstance(r, dict) else r["id"])
+            for r in cur.fetchall()
+        ]
         cur.execute(
             """
             UPDATE email_subjects
@@ -74,17 +87,23 @@ def main():
             WHERE platform_id = %s AND category = 'especial_leer'
               AND subject_line IN (%s, %s, %s, %s, %s)
             """,
-            (
-                platform_id,
-                RULES[0][0],
-                RULES[1][0],
-                RULES[2][0],
-                RULES[3][0],
-                RULES[4][0],
-            ),
+            (platform_id, *subjects),
         )
-        db.commit()
         print("DEACTIVATED disney especial_leer rows=", cur.rowcount)
+        restored = 0
+        if ids:
+            placeholders = ",".join(["%s"] * len(ids))
+            cur.execute(
+                f"""
+                UPDATE codes
+                SET is_special = 0, special_subject_id = NULL
+                WHERE special_subject_id IN ({placeholders})
+                """,
+                tuple(ids),
+            )
+            restored = cur.rowcount
+        db.commit()
+        print("RESTORED codes to normal=", restored, "subject_ids=", ids)
         cur.close()
         return
 

@@ -35,7 +35,7 @@ La coincidencia de asunto es **exacta o por prefijo**: el correo puede ser igual
 
 Asunto del correo confidencial: `Tu código de acceso único para Disney+` (también EN/PT y «Tu clave de un solo uso» / MyDisney). El cuerpo es «verifica el correo de MyDisney». Disney manda **esa misma plantilla** para entrar, cambiar el correo y cambiar la contraseña.
 
-Con `python3 scripts/seed_asuntos_especiales_disney.py --activate` esas reglas quedan en `especial_leer`, el único viewer es **PERINON**, y los códigos ya guardados que coinciden pasan a `is_special=1`. La consulta normal no los muestra. El asunto puede seguir en Generales para un cuerpo que no coincida.
+Esas reglas quedan **apagadas**: no hay frase distinta para el cambio de correo, así que activarlas oculta también el OTP de ingreso. `--activate` las enciende (solo PERINON) y marca los códigos coincidentes; `--deactivate` las apaga y devuelve esos códigos a la consulta normal.
 
 ## Migración / seed / prueba
 
