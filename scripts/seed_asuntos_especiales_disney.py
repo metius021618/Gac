@@ -2,11 +2,12 @@
 """
 Siembra reglas Disney+ de asuntos especiales (idempotente).
 
-IMPORTANTE: MyDisney usa la MISMA plantilla (asunto + cuerpo «verifica el correo»)
-para OTP de acceso, cambio de correo y cambio de contraseña. Activar estas reglas
-como especial_leer hace que TODOS esos OTP queden solo para viewers / clave maestra.
+El .eml «Tu código de acceso único para Disney+» (verifica el correo MyDisney)
+es especial: solo lo consulta el usuario PERINON.
 
-Por defecto se insertan en active=0 (listas en Admin). Pasar --activate para activarlas.
+MyDisney usa esa misma plantilla para OTP de acceso, cambio de correo y cambio
+de contraseña. Con --activate, esos OTP quedan is_special=1 (nuevos y los ya
+guardados que coinciden) y la consulta normal no los muestra.
 
 Uso:
   python3 scripts/seed_asuntos_especiales_disney.py
@@ -45,8 +46,7 @@ RULES = [
     ),
 ]
 
-COPY_VIEWERS_FROM_SUBJECT = "Tu código de verificación"
-EXTRA_VIEWERS = ("PERINON",)
+VIEWERS = ("PERINON",)
 
 
 def main():
@@ -63,21 +63,7 @@ def main():
         sys.exit(1)
     platform_id = row[0] if not isinstance(row, dict) else row["id"]
 
-    cur.execute(
-        """
-        SELECT DISTINCT v.username
-        FROM email_subject_viewers v
-        INNER JOIN email_subjects es ON es.id = v.email_subject_id
-        WHERE es.subject_line = %s AND es.category = 'especial_leer'
-        """,
-        (COPY_VIEWERS_FROM_SUBJECT,),
-    )
-    viewers = {
-        (r[0] if not isinstance(r, dict) else r["username"]).strip()
-        for r in cur.fetchall()
-    }
-    viewers.update(EXTRA_VIEWERS)
-    viewers = sorted(u for u in viewers if u)
+    viewers = list(VIEWERS)
     print("viewers:", viewers)
 
     if deactivate:
@@ -135,7 +121,16 @@ def main():
         print("INSERT id=", sid, "active=", want_active, subject)
         inserted_ids.append(sid)
 
-    for sid in inserted_ids:
+    rule_rows = list(zip(inserted_ids, RULES))
+    for sid, _rule in rule_rows:
+        cur.execute(
+            """
+            DELETE FROM email_subject_viewers
+            WHERE email_subject_id = %s
+              AND UPPER(TRIM(username)) <> 'PERINON'
+            """,
+            (sid,),
+        )
         for username in viewers:
             cur.execute(
                 """
@@ -145,6 +140,37 @@ def main():
                 (sid, username),
             )
 
+    backfilled = 0
+    if want_active:
+        for sid, (subject, body_match) in rule_rows:
+            cur.execute(
+                """
+                UPDATE codes
+                SET is_special = 1, special_subject_id = %s
+                WHERE platform_id = %s
+                  AND (
+                        subject = %s
+                        OR subject LIKE %s
+                        OR subject LIKE %s
+                        OR subject LIKE %s
+                        OR subject LIKE %s
+                      )
+                  AND email_body LIKE %s
+                """,
+                (
+                    sid,
+                    platform_id,
+                    subject,
+                    "Fwd: " + subject + "%",
+                    "Re: " + subject + "%",
+                    "RV: " + subject + "%",
+                    "FW: " + subject + "%",
+                    "%" + body_match + "%",
+                ),
+            )
+            backfilled += cur.rowcount
+            print("BACKFILL id=", sid, "rows=", cur.rowcount, subject)
+
     db.commit()
     cur.close()
     print(
@@ -153,13 +179,10 @@ def main():
         "active=",
         want_active,
         "viewers=",
-        len(viewers),
+        viewers,
+        "backfill=",
+        backfilled,
     )
-    if want_active:
-        print(
-            "WARN: plantilla MyDisney única → OTP de login también queda especial "
-            "(solo viewers / clave maestra)."
-        )
 
 
 if __name__ == "__main__":
